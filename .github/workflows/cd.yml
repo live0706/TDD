@@ -1,0 +1,36 @@
+﻿name: CD
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run tests before release
+        run: python -m unittest discover -s tests -p "test_*.py" -v
+
+      - name: Build release archive
+        run: |
+          mkdir -p dist
+          zip -r dist/password-policy-${{ github.ref_name }}.zip password_policy.py tests README.md
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.zip
+          generate_release_notes: true
